@@ -23,12 +23,12 @@ O frontend web passa a ser publicado no Render como *Static Site*, no plano grat
 
 A configuração adotada é:
 
-* **Frontend (`elo-web`):** pasta raiz `frontend`, comando de build `npm ci && npm run build`, pasta publicada `dist` e variável `VITE_API_URL` com o endereço da API. Uma regra de *rewrite* de `/*` para `/index.html` faz todas as rotas da aplicação servirem o `index.html`, já que o frontend usa `BrowserRouter`;
+* **Frontend (`palavra-em-acao`):** pasta raiz `frontend`, comando de build `npm ci && npm run build`, pasta publicada `dist` e variável `VITE_API_URL` com o endereço da API. Uma regra de *rewrite* de `/*` para `/index.html` faz todas as rotas da aplicação servirem o `index.html`, já que o frontend usa `BrowserRouter`;
 * **API (`elo-api`):** pasta raiz `backend`, comando de build `npm ci && npm run build`, comando de início `npm run start:prod`, região Virginia (US East). Essa é a região do Render mais próxima do banco no Neon, que fica em São Paulo (`sa-east-1`), pois o Render não oferece região no Brasil. As variáveis `WEB_ORIGIN` e `PASSWORD_RESET_URL` apontam para o endereço do frontend.
 
 Endereços publicados:
 
-* Frontend: https://elo-web-1mt0.onrender.com
+* Frontend: https://palavra-em-acao.onrender.com
 * API: https://elo-api-1nvx.onrender.com
 
 Os demais princípios do ADR 003 continuam valendo: API independente do frontend, configurações sensíveis apenas em variáveis de ambiente, deploy automático a cada alteração na branch principal e uso exclusivo de dados fictícios durante a disciplina.
