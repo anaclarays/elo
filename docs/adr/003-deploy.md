@@ -1,6 +1,6 @@
 # ADR 003 - Estratégia de Deploy do Sistema Web e da API
 
-* **Status:** Aceito
+* **Status:** Substituído parcialmente pelo ADR 009 (hospedagem do frontend)
 * **Data:** 30/09/2026
 * **Decisores:** Layse Gomes.
 
