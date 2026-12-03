@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import {
   CreateAtendimentoDto,
+  PresencaAtendimento,
   StatusAtendimento,
 } from '../dto/create-atendimento.dto';
 import { UpdateAtendimentoDto } from '../dto/update-atendimento.dto';
@@ -69,6 +70,12 @@ export class AtendimentosService {
     if (atendimentoAtual.status === StatusAtendimento.CANCELADO) {
       throw new BadRequestException(
         'Não é possível alterar um atendimento cancelado.',
+      );
+    }
+
+    if (atendimentoAtual.presenca !== null) {
+      throw new BadRequestException(
+        'Não é possível alterar um atendimento com presença registrada. Desfaça o registro antes.',
       );
     }
 
@@ -138,17 +145,60 @@ export class AtendimentosService {
       throw new ConflictException('Este atendimento já foi cancelado.');
     }
 
+    if (atendimento.presenca !== null) {
+      throw new ConflictException(
+        'Não é possível cancelar um atendimento com presença registrada. Desfaça o registro antes.',
+      );
+    }
+
     const cancelado = await this.atendimentosRepository.cancel(
       id,
       motivo?.trim() || undefined,
     );
 
-    // Outra requisição pode ter cancelado o atendimento entre a busca e o UPDATE
+    // Outra requisição pode ter cancelado o atendimento (ou registrado a
+    // presença) entre a busca e o UPDATE
     if (!cancelado) {
-      throw new ConflictException('Este atendimento já foi cancelado.');
+      throw new ConflictException(
+        'O atendimento foi alterado por outra pessoa. Atualize a agenda e tente de novo.',
+      );
     }
 
     return cancelado;
+  }
+
+  // Presença ou falta só depois do início da sessão; null desfaz o registro
+  async registrarPresenca(id: string, presenca: PresencaAtendimento | null) {
+    const atendimento = await this.findOne(id);
+
+    if (atendimento.status === StatusAtendimento.CANCELADO) {
+      throw new BadRequestException(
+        'Não é possível registrar presença em um atendimento cancelado.',
+      );
+    }
+
+    if (
+      presenca !== null &&
+      new Date(atendimento.dataInicio).getTime() > Date.now()
+    ) {
+      throw new BadRequestException(
+        'A presença só pode ser registrada a partir do horário do atendimento.',
+      );
+    }
+
+    const registrado = await this.atendimentosRepository.registrarPresenca(
+      id,
+      presenca,
+    );
+
+    // Outra requisição pode ter cancelado o atendimento entre a busca e o UPDATE
+    if (!registrado) {
+      throw new ConflictException(
+        'Não é possível registrar presença em um atendimento cancelado.',
+      );
+    }
+
+    return registrado;
   }
 
   private pacienteRef(dto: CreateAtendimentoDto): PacienteRef {

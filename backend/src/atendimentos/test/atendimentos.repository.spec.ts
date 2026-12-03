@@ -2,6 +2,7 @@ import { jest } from '@jest/globals';
 import type { Pool } from 'pg';
 import { AtendimentosRepository } from '../atendimentos.repository';
 import {
+  PresencaAtendimento,
   StatusAtendimento,
   TipoAtendimento,
 } from '../dto/create-atendimento.dto';
@@ -277,7 +278,9 @@ describe('AtendimentosRepository', () => {
     const [sql, valores] = pool.query.mock.calls[0];
     expect(sql).toContain("SET status = 'cancelado'");
     expect(sql).toContain('cancelado_em = now()');
-    expect(sql).toContain("WHERE id = $1 AND status = 'agendado'");
+    expect(sql).toContain(
+      "WHERE id = $1 AND status = 'agendado' AND presenca IS NULL",
+    );
     expect(sql).not.toContain('DELETE');
     expect(valores).toEqual([atendimentoId, 'Paciente viajou']);
   });
@@ -294,6 +297,39 @@ describe('AtendimentosRepository', () => {
     pool.query.mockResolvedValue({ rows: [] });
 
     await expect(repository.cancel(atendimentoId)).resolves.toBeNull();
+  });
+
+  it('registra a presença com a data do registro, só em atendimento agendado', async () => {
+    pool.query.mockResolvedValue({ rows: [atendimento] });
+
+    await expect(
+      repository.registrarPresenca(atendimentoId, PresencaAtendimento.FALTA),
+    ).resolves.toEqual(atendimento);
+
+    const [sql, valores] = pool.query.mock.calls[0];
+    expect(sql).toContain('SET presenca = $2::presenca_atendimento');
+    expect(sql).toContain(
+      'presenca_registrada_em = CASE WHEN $2 IS NULL THEN NULL ELSE now() END',
+    );
+    expect(sql).toContain("WHERE id = $1 AND status = 'agendado'");
+    expect(sql).toContain('presenca_registrada_em AS "presencaRegistradaEm"');
+    expect(valores).toEqual([atendimentoId, 'falta']);
+  });
+
+  it('desfaz o registro de presença com null', async () => {
+    pool.query.mockResolvedValue({ rows: [atendimento] });
+
+    await repository.registrarPresenca(atendimentoId, null);
+
+    expect(pool.query.mock.calls[0][1]).toEqual([atendimentoId, null]);
+  });
+
+  it('retorna null quando não há atendimento agendado para registrar presença', async () => {
+    pool.query.mockResolvedValue({ rows: [] });
+
+    await expect(
+      repository.registrarPresenca(atendimentoId, PresencaAtendimento.PRESENTE),
+    ).resolves.toBeNull();
   });
 
   it('ignora atendimentos cancelados ao verificar conflito de horário', async () => {

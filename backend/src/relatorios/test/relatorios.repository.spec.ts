@@ -175,6 +175,17 @@ describe('RelatoriosRepository', () => {
       );
     });
 
+    it('conta como sem registro só sessões agendadas que já começaram', async () => {
+      await repository.atendimentos(executor, novembro);
+
+      const sql = sqlDaChamada();
+      expect(sql).toContain("presenca = 'presente'");
+      expect(sql).toContain("presenca = 'falta'");
+      expect(sql).toContain(
+        "status = 'agendado' AND presenca IS NULL AND data_inicio <= now()",
+      );
+    });
+
     it('não conta atendimentos cancelados por tipo nem por profissional', async () => {
       await repository.atendimentosPorTipo(executor, novembro);
       await repository.atendimentosPorProfissional(executor, novembro);

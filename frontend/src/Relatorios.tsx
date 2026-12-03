@@ -1,4 +1,4 @@
-import { CalendarCheck, ChartNoAxesColumnIncreasing, FileSpreadsheet, Printer, Users } from 'lucide-react';
+import { CalendarCheck, ChartNoAxesColumnIncreasing, FileSpreadsheet, Printer, UserCheck, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { api, ApiError } from './api';
@@ -68,6 +68,15 @@ function useRelatorio(path: string, token: string, onExpired: () => void) {
   return { report, error, reload: () => setRevision((previous) => previous + 1) };
 }
 
+function attendanceCard({ presencas, faltas, semRegistro, taxaFaltasPercentual }: NonNullable<Relatorio['atendimentos']['presenca']>) {
+  const registered = presencas + faltas
+    ? `${number.format(faltas)} ${faltas === 1 ? 'falta' : 'faltas'} e ${number.format(presencas)} ${presencas === 1 ? 'presença' : 'presenças'}`
+    : 'Nenhuma presença registrada';
+  return { label: 'Taxa de faltas', Icon: UserCheck,
+    value: taxaFaltasPercentual === null ? '—' : percent.format(taxaFaltasPercentual / 100),
+    detail: registered + (semRegistro ? ` · ${number.format(semRegistro)} sem registro` : '') };
+}
+
 function Indicators({ report, error, reload, query }: { report?: Relatorio; error: string; reload: () => void; query: string }) {
   if (error) return <section className="panel">
     <p className="notice error" role="alert">{error}</p>
@@ -78,12 +87,13 @@ function Indicators({ report, error, reload, query }: { report?: Relatorio; erro
 
   const { pacientes, atendimentos } = report;
   const { nivel1, nivel2, nivel3 } = pacientes.teaAtivosPorNivelSuporte;
-  const cards = [
+  const cards: { label: string; Icon: typeof Users; value: string; detail?: string }[] = [
     { label: 'Beneficiários ativos', Icon: Users, value: number.format(pacientes.ativos.total) },
     { label: 'Sessões no período', Icon: CalendarCheck, value: number.format(atendimentos.total) },
     { label: 'Taxa de cancelamento', Icon: ChartNoAxesColumnIncreasing,
       value: atendimentos.taxaCancelamentoPercentual === null ? '—' : percent.format(atendimentos.taxaCancelamentoPercentual / 100),
       detail: atendimentos.total ? `${number.format(atendimentos.cancelados)} ${atendimentos.cancelados === 1 ? 'sessão cancelada' : 'sessões canceladas'}` : 'Sem sessões no período' },
+    ...(atendimentos.presenca ? [attendanceCard(atendimentos.presenca)] : []),
   ];
   const levels = [nivel1, nivel2, nivel3].map((total, index) => ({ key: String(index + 1), label: `Nível ${index + 1}`, total }));
   const professionals = atendimentos.porProfissional

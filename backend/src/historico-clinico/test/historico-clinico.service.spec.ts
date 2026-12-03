@@ -315,6 +315,16 @@ describe('HistoricoClinicoService', () => {
       expect(sqlRegistros()).toContain('NULL::text AS status');
     });
 
+    it('mostra como "falta" o atendimento com falta registrada', async () => {
+      simular(pacienteTea);
+
+      await service.listarPorPacienteTea(pacienteTea.id, {});
+
+      expect(sqlRegistros()).toContain(
+        "CASE WHEN a.presenca = 'falta' THEN 'falta'",
+      );
+    });
+
     it('mostra como "realizado" o atendimento agendado cujo horário já passou', async () => {
       simular(pacienteTea);
 

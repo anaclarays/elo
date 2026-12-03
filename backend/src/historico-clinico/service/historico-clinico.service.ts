@@ -13,9 +13,11 @@ type ColunaPaciente = 'paciente_id' | 'paciente_tea_id';
 // Maior valor de uma coluna INTEGER no Postgres
 const MAIOR_ID_INTEIRO = 2147483647;
 
-// Status do atendimento no histórico: um atendimento agendado cujo horário já passou foi "realizado".
+// Status do atendimento no histórico: com falta registrada, aparece como "falta"; senão,
+// um atendimento agendado cujo horário já passou foi "realizado".
 // Na agenda o status continua "agendado"; a troca vale só para a exibição do histórico
-const STATUS_ATENDIMENTO = `CASE WHEN a.status = 'agendado' AND a.data_inicio < now()
+const STATUS_ATENDIMENTO = `CASE WHEN a.presenca = 'falta' THEN 'falta'
+  WHEN a.status = 'agendado' AND a.data_inicio < now()
   THEN 'realizado' ELSE a.status::text END`;
 
 // Dados de identificação do paciente (só cadastros ativos)

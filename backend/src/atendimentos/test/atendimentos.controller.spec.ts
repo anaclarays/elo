@@ -3,6 +3,7 @@ import { AtendimentosController } from '../controller/atendimentos.controller';
 import { AtendimentosService } from '../service/atendimentos.service';
 import {
   CreateAtendimentoDto,
+  PresencaAtendimento,
   StatusAtendimento,
   TipoAtendimento,
 } from '../dto/create-atendimento.dto';
@@ -27,6 +28,13 @@ describe('AtendimentosController', () => {
       >(),
     cancel:
       jest.fn<(id: string, motivo?: string) => Promise<AtendimentoRecord>>(),
+    registrarPresenca:
+      jest.fn<
+        (
+          id: string,
+          presenca: PresencaAtendimento | null,
+        ) => Promise<AtendimentoRecord>
+      >(),
   };
 
   const atendimentoId = 'e695038b-6355-4db4-b833-48f5062a3aab';
@@ -63,6 +71,8 @@ describe('AtendimentosController', () => {
     status: StatusAtendimento.AGENDADO,
     canceladoEm: null,
     motivoCancelamento: null,
+    presenca: null,
+    presencaRegistradaEm: null,
   };
 
   const atendimentoTea: AtendimentoRecord = {
@@ -236,5 +246,37 @@ describe('AtendimentosController', () => {
     expect(atendimentosService.findAll).toHaveBeenCalledWith(
       StatusAtendimento.CANCELADO,
     );
+  });
+
+  describe('registrarPresenca', () => {
+    it('registra a presença repassando o valor recebido', async () => {
+      const registrado: AtendimentoRecord = {
+        ...atendimento,
+        presenca: PresencaAtendimento.PRESENTE,
+        presencaRegistradaEm: new Date('2030-10-29T13:30:00.000Z'),
+      };
+      atendimentosService.registrarPresenca.mockResolvedValue(registrado);
+
+      await expect(
+        controller.registrarPresenca(atendimentoId, {
+          presenca: PresencaAtendimento.PRESENTE,
+        }),
+      ).resolves.toBe(registrado);
+      expect(atendimentosService.registrarPresenca).toHaveBeenCalledWith(
+        atendimentoId,
+        PresencaAtendimento.PRESENTE,
+      );
+    });
+
+    it('repassa null para desfazer o registro', async () => {
+      atendimentosService.registrarPresenca.mockResolvedValue(atendimento);
+
+      await controller.registrarPresenca(atendimentoId, { presenca: null });
+
+      expect(atendimentosService.registrarPresenca).toHaveBeenCalledWith(
+        atendimentoId,
+        null,
+      );
+    });
   });
 });
