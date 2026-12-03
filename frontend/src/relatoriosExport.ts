@@ -27,6 +27,8 @@ export interface Relatorio {
     cancelados: number;
     taxaCancelamentoPercentual: number | null;
     pacientesDistintos: number;
+    // Opcional enquanto a API publicada ainda não tiver o registro de presença
+    presenca?: { presencas: number; faltas: number; semRegistro: number; taxaFaltasPercentual: number | null };
     porTipo: { tipo: string; total: number }[];
     porProfissional: { profissionalId: string; nome: string; total: number }[];
   };
@@ -92,6 +94,12 @@ function linhas(relatorio: Relatorio): Linha[] {
     ['Atendimentos', 'Canceladas', atendimentos.cancelados],
     ['Atendimentos', 'Taxa de cancelamento (%)', atendimentos.taxaCancelamentoPercentual],
     ['Atendimentos', 'Pacientes com sessões agendadas', atendimentos.pacientesDistintos],
+    ...(atendimentos.presenca ? [
+      ['Presença nos atendimentos', 'Presenças', atendimentos.presenca.presencas],
+      ['Presença nos atendimentos', 'Faltas', atendimentos.presenca.faltas],
+      ['Presença nos atendimentos', 'Taxa de faltas (%)', atendimentos.presenca.taxaFaltasPercentual],
+      ['Presença nos atendimentos', 'Sessões realizadas sem registro', atendimentos.presenca.semRegistro],
+    ] satisfies Linha[] : []),
     ...atendimentos.porTipo.map(({ tipo, total }): Linha => ['Atendimentos agendados por tipo', rotuloTipo(tipo), total]),
     ...atendimentos.porProfissional.map(({ nome, total }): Linha => ['Atendimentos agendados por profissional', nome, total]),
     ['Profissionais', 'Ativos', profissionais.ativos],

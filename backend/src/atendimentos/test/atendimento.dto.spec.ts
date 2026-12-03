@@ -4,6 +4,7 @@ import {
   CreateAtendimentoDto,
   TipoAtendimento,
 } from '../dto/create-atendimento.dto';
+import { RegistrarPresencaDto } from '../dto/registrar-presenca.dto';
 
 describe('CreateAtendimentoDto', () => {
   const dtoValido = {
@@ -94,5 +95,23 @@ describe('CreateAtendimentoDto', () => {
 
     expect(await validate(dto)).toHaveLength(0);
     expect(dto.dataInicio).toEqual(new Date('2030-10-29T13:00:00.000Z'));
+  });
+});
+
+describe('RegistrarPresencaDto', () => {
+  const validar = (dados: object) =>
+    validate(plainToInstance(RegistrarPresencaDto, dados));
+
+  it.each(['presente', 'falta', null])('aceita presenca %p', async (presenca) => {
+    expect(await validar({ presenca })).toHaveLength(0);
+  });
+
+  it.each([
+    ['um valor desconhecido', { presenca: 'atrasado' }],
+    ['presenca ausente', {}],
+  ])('rejeita %s', async (_descricao, dados) => {
+    const erros = await validar(dados);
+
+    expect(erros.some((erro) => erro.property === 'presenca')).toBe(true);
   });
 });

@@ -17,10 +17,10 @@ O projeto foi desenvolvido durante a disciplina de Integração e Evolução de 
 O sistema contempla funcionalidades voltadas à gestão operacional e ao acompanhamento gerencial, incluindo:
 
 - **Beneficiários:** cadastro de pacientes, incluindo pacientes com TEA, e prontuário com o histórico de atendimentos e registros clínicos.
-- **Gerenciamento de agendamentos:** organização e acompanhamento dos agendamentos.
+- **Gerenciamento de agendamentos:** organização e acompanhamento dos agendamentos, com registro de presença ou falta depois de cada sessão.
 - **Gerenciamento de profissionais (Equipe):** controle das informações e disponibilidade dos profissionais.
 - **Lista de espera:** acompanhamento de demandas que aguardam disponibilidade.
-- **Relatórios e indicadores:** beneficiários ativos, sessões no período, taxa de cancelamento, atendimentos agendados por profissional, pacientes com TEA por nível de suporte e pacientes cadastrados recentemente, com filtro por período (últimos 7, 30 ou 90 dias, ou todo o período). O relatório pode ser baixado como planilha (CSV, que abre no Excel) ou impresso e salvo em PDF.
+- **Relatórios e indicadores:** beneficiários ativos, sessões no período, taxa de cancelamento, taxa de faltas, atendimentos agendados por profissional, pacientes com TEA por nível de suporte e pacientes cadastrados recentemente, com filtro por período (últimos 7, 30 ou 90 dias, ou todo o período). O relatório pode ser baixado como planilha (CSV, que abre no Excel) ou impresso e salvo em PDF.
 - **Inteligência para gestão de disponibilidade:** sugestões de melhorias relacionadas à sobrecarga e à disponibilidade de agendamentos, considerando os profissionais disponíveis e suas agendas. Veja como funciona em [docs/architecture/sugestoes-ia.md](docs/architecture/sugestoes-ia.md) e a decisão na [ADR 008](docs/adr/008-sugestoes-ia.md).
 - **Acesso e perfil:** login, recuperação de senha por e-mail e edição do próprio perfil.
 

@@ -326,12 +326,13 @@ interface AppointmentDetail {
   dataFim: string;
   status: string;
   motivoCancelamento: string | null;
+  presenca: 'presente' | 'falta' | null;
 }
 
 const recordTypes: Record<string, string> = {
   atendimento: 'Atendimento', avaliacao: 'Avaliação', procedimento: 'Procedimento', evolucao: 'Evolução',
 };
-const appointmentStatus: Record<string, string> = { agendado: 'Agendado', realizado: 'Realizado', cancelado: 'Cancelado' };
+const appointmentStatus: Record<string, string> = { agendado: 'Agendado', realizado: 'Realizado', cancelado: 'Cancelado', falta: 'Faltou' };
 const clock = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Recife', hour: '2-digit', minute: '2-digit' });
 
 function capitalize(value: string) {
@@ -374,7 +375,7 @@ function HistoryDetail({ token, onExpired, record }: DataAccess & { record: Hist
       <DetailItem label="Tipo" value={capitalize(detail.tipo)} />
       <DetailItem label="Data" value={`${displayDate(detail.dataInicio)}, ${clock.format(new Date(detail.dataInicio))}–${clock.format(new Date(detail.dataFim))}`} />
       <DetailItem label="Profissional" value={record.profissionalNome} />
-      <DetailItem label="Status" value={appointmentStatusLabel(detail.status, detail.dataInicio)} />
+      <DetailItem label="Status" value={detail.presenca === 'falta' ? appointmentStatus.falta : appointmentStatusLabel(detail.status, detail.dataInicio)} />
       <DetailItem label="Motivo do cancelamento" value={detail.motivoCancelamento} />
     </dl>;
   }
