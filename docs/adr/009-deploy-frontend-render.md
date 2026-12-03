@@ -23,7 +23,7 @@ O frontend web passa a ser publicado no Render como *Static Site*, no plano grat
 
 A configuração adotada é:
 
-* **Frontend (`palavra-em-acao`):** pasta raiz `frontend`, comando de build `npm ci && npm run build`, pasta publicada `dist` e variável `VITE_API_URL` com o endereço da API. Uma regra de *rewrite* de `/*` para `/index.html` faz todas as rotas da aplicação servirem o `index.html`, já que o frontend usa `BrowserRouter`;
+* **Frontend (`palavra-em-acao`):** pasta raiz `frontend`, comando de build `npm ci && npm run build`, pasta publicada `dist` e variável `VITE_API_URL` com o endereço da API. Uma regra de *rewrite* de `/*` para `/index.html` faz todas as rotas da aplicação servirem o `index.html`, já que o frontend usa `BrowserRouter`. As *Pull Request Previews* estão no modo automático;
 * **API (`elo-api`):** pasta raiz `backend`, comando de build `npm ci && npm run build`, comando de início `npm run start:prod`, região Virginia (US East). Essa é a região do Render mais próxima do banco no Neon, que fica em São Paulo (`sa-east-1`), pois o Render não oferece região no Brasil. As variáveis `WEB_ORIGIN` e `PASSWORD_RESET_URL` apontam para o endereço do frontend.
 
 Endereços publicados:
@@ -38,12 +38,13 @@ Os demais princípios do ADR 003 continuam valendo: API independente do frontend
 * O deploy deixa de depender da conta pessoal de outro membro da equipe;
 * Frontend e API ficam em uma única plataforma e conta, simplificando a configuração e o acompanhamento dos deploys;
 * O deploy automático a cada alteração na branch principal é mantido para o frontend e para a API;
+* O link de pré-visualização por *pull request*, que motivou a escolha da Vercel no ADR 003, é mantido: o Render cria uma instância temporária do frontend para cada *pull request* aberto contra a branch principal;
 * Sites estáticos no Render não são desligados por inatividade, ao contrário da API, então a tela inicial abre imediatamente;
 * Custo zero de hospedagem durante a disciplina, como no ADR 003.
 
 ## 4. Consequências negativas
 
-* Perde-se o link de pré-visualização por *pull request* que motivou a escolha da Vercel no ADR 003. A revisão visual das entregas passa a ser feita localmente ou após o merge;
+* As pré-visualizações por *pull request* usam a mesma API publicada, que só aceita requisições do endereço principal do frontend (`WEB_ORIGIN`). Por isso, elas servem para revisar telas e layout, mas não fluxos que dependem de login ou de dados;
 * A regra de *rewrite* e as variáveis de ambiente ficam configuradas no painel do Render, e não no repositório. Quem precisar recriar o ambiente deve seguir este ADR;
 * A API continua sendo desligada após 15 minutos sem acesso no plano gratuito, como já previsto no ADR 003;
 * Frontend e API passam a depender de uma única conta no Render; o acesso de outros membros exige convidá-los para o workspace;
