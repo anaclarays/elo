@@ -28,6 +28,21 @@ O sistema contempla funcionalidades voltadas à gestão operacional e ao acompan
 
 ---
 
+## Acesse o sistema
+
+| | Endereço |
+|---|---|
+| Sistema web | https://palavra-em-acao.onrender.com |
+| API | https://elo-api-1nvx.onrender.com |
+
+O sistema publicado utiliza apenas dados fictícios.
+
+> A API está no plano gratuito do Render e é desligada após 15 minutos sem acessos. Por isso, o primeiro acesso depois desse período pode levar cerca de um minuto. Antes de apresentações, abra o sistema e faça login alguns minutos antes.
+
+A publicação está descrita no [ADR 003](docs/adr/003-deploy.md) e no [ADR 009](docs/adr/009-deploy-frontend-render.md).
+
+---
+
 ## Tecnologias utilizadas
 
 ### Backend
@@ -52,6 +67,10 @@ O sistema contempla funcionalidades voltadas à gestão operacional e ao acompan
 
 - PostgreSQL
 - [Neon](https://neon.tech/) — hospedagem do banco de dados
+
+### Hospedagem
+
+- [Render](https://render.com/) — publicação do sistema web (*Static Site*) e da API (*Web Service*)
 
 ### Ferramentas de desenvolvimento
 
@@ -302,6 +321,8 @@ Consulte o arquivo `.env.example` do backend para verificar os nomes, valores es
 - No backend, defina `WEB_ORIGIN` com a origem do frontend.
 - Configure a hospedagem do frontend para servir o `index.html` em todas as rotas da aplicação.
 - Use o endereço HTTPS do frontend em `PASSWORD_RESET_URL`.
+
+A configuração usada na publicação atual, no Render, está detalhada no [ADR 009](docs/adr/009-deploy-frontend-render.md).
 
 ---
 
