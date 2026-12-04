@@ -4,6 +4,7 @@ import { PG_POOL } from '../database/database.constants';
 import { ExecutorSql } from '../lista-espera/lista-espera.repository';
 import {
   CreateAtendimentoDto,
+  PresencaAtendimento,
   StatusAtendimento,
 } from './dto/create-atendimento.dto';
 
@@ -22,6 +23,8 @@ export interface AtendimentoRecord extends AtendimentoPersistido {
   status: StatusAtendimento;
   canceladoEm: Date | null;
   motivoCancelamento: string | null;
+  presenca: PresencaAtendimento | null;
+  presencaRegistradaEm: Date | null;
 }
 
 const ATENDIMENTO_COLUMNS = {
@@ -45,6 +48,8 @@ const ATENDIMENTO_PROJECTION = [
   'status',
   'cancelado_em AS "canceladoEm"',
   'motivo_cancelamento AS "motivoCancelamento"',
+  'presenca',
+  'presenca_registrada_em AS "presencaRegistradaEm"',
 ].join(', ');
 
 @Injectable()
@@ -162,9 +167,25 @@ export class AtendimentosRepository {
       SET status = 'cancelado',
           cancelado_em = now(),
           motivo_cancelamento = $2
-      WHERE id = $1 AND status = 'agendado'
+      WHERE id = $1 AND status = 'agendado' AND presenca IS NULL
       RETURNING ${ATENDIMENTO_PROJECTION}`,
       [id, motivo ?? null],
+    );
+    return (result.rows[0] as AtendimentoRecord | undefined) ?? null;
+  }
+
+  // null desfaz o registro. Atendimento cancelado não recebe presença
+  async registrarPresenca(
+    id: string,
+    presenca: PresencaAtendimento | null,
+  ): Promise<AtendimentoRecord | null> {
+    const result = await this.pool.query(
+      `UPDATE atendimentos
+      SET presenca = $2::presenca_atendimento,
+          presenca_registrada_em = CASE WHEN $2 IS NULL THEN NULL ELSE now() END
+      WHERE id = $1 AND status = 'agendado'
+      RETURNING ${ATENDIMENTO_PROJECTION}`,
+      [id, presenca],
     );
     return (result.rows[0] as AtendimentoRecord | undefined) ?? null;
   }

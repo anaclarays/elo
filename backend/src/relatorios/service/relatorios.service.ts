@@ -148,6 +148,18 @@ export class RelatoriosService {
           ? null
           : Math.round((totais.cancelados / totais.total) * 1000) / 10,
       pacientesDistintos: totais.pacientesDistintos,
+      // Sessões que já começaram e ainda não têm presença ou falta registrada
+      presenca: {
+        presencas: totais.presencas,
+        faltas: totais.faltas,
+        semRegistro: totais.semRegistroPresenca,
+        taxaFaltasPercentual:
+          totais.presencas + totais.faltas === 0
+            ? null
+            : Math.round(
+                (totais.faltas / (totais.presencas + totais.faltas)) * 1000,
+              ) / 10,
+      },
       porTipo,
       porProfissional,
     };

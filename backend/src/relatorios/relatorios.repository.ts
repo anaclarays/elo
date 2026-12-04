@@ -46,6 +46,9 @@ export interface LinhaAtendimentos {
   agendados: number;
   cancelados: number;
   pacientesDistintos: number;
+  presencas: number;
+  faltas: number;
+  semRegistroPresenca: number;
 }
 
 export interface LinhaPorTipo {
@@ -193,7 +196,12 @@ export class RelatoriosRepository {
               count(*) FILTER (WHERE status = 'agendado')::int AS agendados,
               count(*) FILTER (WHERE status = 'cancelado')::int AS cancelados,
               count(DISTINCT COALESCE(paciente_id::text, paciente_tea_id::text))
-                FILTER (WHERE status = 'agendado')::int AS "pacientesDistintos"
+                FILTER (WHERE status = 'agendado')::int AS "pacientesDistintos",
+              count(*) FILTER (WHERE presenca = 'presente')::int AS presencas,
+              count(*) FILTER (WHERE presenca = 'falta')::int AS faltas,
+              count(*) FILTER (
+                WHERE status = 'agendado' AND presenca IS NULL AND data_inicio <= now()
+              )::int AS "semRegistroPresenca"
        FROM atendimentos
        WHERE ${noPeriodo('data_inicio', 'timestamp')}`,
       [periodo.dataInicio, periodo.dataFim],

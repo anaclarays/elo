@@ -281,16 +281,21 @@ em { color: var(--danger); font-style: normal; }
 .reports-page .page-heading { margin-bottom: 1.25rem; }
 .reports-page .page-heading h1 { font-size: 1.35rem; }
 .reports-page .page-heading p { font-size: .9rem; }
+.reports-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; }
 .reports-period { flex: none; }
+.reports-export { min-height: 2.35rem; padding: .35rem .8rem; border-radius: .6rem; font-size: .875rem; background: var(--white); }
+.reports-export:disabled { opacity: .6; cursor: not-allowed; }
+.reports-print-period { display: none; }
 .reports-period select { min-height: 2.35rem; padding-block: .4rem; font-size: .875rem; }
 .reports-metrics, .reports-charts { display: grid; gap: 1.25rem; margin-bottom: 1.25rem; }
-.reports-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.reports-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .reports-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .reports-page .panel { border-radius: .9rem; }
 .reports-metric { display: flex; align-items: flex-start; gap: .9rem; min-height: 6.6rem; padding: 1rem; }
 .reports-metric-icon { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: .7rem; background: var(--blue-light); }
 .reports-metric:nth-child(2) .reports-metric-icon { background: var(--success-light); }
 .reports-metric:nth-child(3) .reports-metric-icon { background: var(--warning-light); }
+.reports-metric:nth-child(4) .reports-metric-icon { background: var(--magenta-light); }
 .reports-metric h2 { color: var(--muted); font-size: .825rem; font-weight: 500; }
 .reports-metric p { margin-top: .2rem; font-size: 1.55rem; font-weight: 700; line-height: 1.2; }
 .reports-metric small { display: block; margin-top: .25rem; color: var(--muted); font-size: .75rem; }
@@ -323,6 +328,7 @@ em { color: var(--danger); font-style: normal; }
 
 @media (max-width: 1150px) {
   .reports-metrics, .reports-charts { gap: .85rem; }
+  .reports-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .reports-chart li { grid-template-columns: minmax(5rem, 32%) minmax(0, 1fr) minmax(2ch, auto); }
 }
 @media (max-width: 760px) {
@@ -694,6 +700,8 @@ body:has(.workspace-dialog[open]) { overflow: hidden; }
 .agenda-card.cancelled { --tone: var(--subtle); --tone-light: #f4f4f4; }
 .agenda-card.cancelled strong { color: var(--muted); text-decoration: line-through; }
 .agenda-badge { justify-self: start; margin-top: .15rem; padding: 0 .4rem; border-radius: .4rem; background: var(--danger-light); color: #91121d; font-size: .7rem; font-weight: 600; }
+.agenda-badge.attendance-presente { background: var(--success-light); color: #2f6b14; }
+.agenda-badge.attendance-pending { background: var(--warning-light); color: #7a5a00; }
 .agenda-fields { display: grid; gap: 1rem; min-width: 0; margin: 0; padding: 0; border: 0; }
 .agenda-fields input[readonly] { background: #f7f7f7; color: var(--muted); }
 .agenda-hint { color: var(--muted); font-size: .85rem; }
@@ -767,3 +775,21 @@ body:has(.workspace-dialog[open]) { overflow: hidden; }
 .suggestion-modify-list label { display: flex; align-items: center; gap: .55rem; font-weight: 400; cursor: pointer; }
 .suggestion-modify-list input { width: 1.05rem; height: 1.05rem; accent-color: var(--blue); }
 @media (max-width: 420px) { .suggestion-modify-row { grid-template-columns: minmax(0, 1fr); } }
+
+/* Impressão dos relatórios: só o conteúdo, sem menu e controles. "Salvar como PDF" gera o arquivo */
+@media print {
+  @page { margin: 1.2cm; }
+  body { background: var(--white); }
+  .workspace, .workspace.sidebar-collapsed { padding-left: 0; }
+  .sidebar, .topbar, .skip-link, .drawer-backdrop, .workspace-notification, .reports-actions, .reports-recent header a { display: none !important; }
+  .main-content { max-width: none; padding: 0; }
+  .reports-page { max-width: none; }
+  .reports-page .page-heading { margin-bottom: .35rem; }
+  .reports-print-period { display: block; margin-bottom: 1rem; color: var(--muted); font-size: .85rem; }
+  .reports-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; }
+  .reports-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .reports-page .panel { break-inside: avoid; }
+  .reports-recent .table-scroll { overflow: visible; }
+  .reports-recent table { min-width: 0; }
+  .reports-track, .reports-track > span, .reports-metric-icon, .reports-patient-type { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
