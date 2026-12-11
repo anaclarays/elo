@@ -11,6 +11,7 @@ import {
 } from '../atendimentos.repository';
 import {
   CreateAtendimentoDto,
+  PresencaAtendimento,
   StatusAtendimento,
   TipoAtendimento,
 } from '../dto/create-atendimento.dto';
@@ -41,6 +42,13 @@ describe('AtendimentosService', () => {
     cancel:
       jest.fn<
         (id: string, motivo?: string) => Promise<AtendimentoRecord | null>
+      >(),
+    registrarPresenca:
+      jest.fn<
+        (
+          id: string,
+          presenca: PresencaAtendimento | null,
+        ) => Promise<AtendimentoRecord | null>
       >(),
     hasTimeConflict:
       jest.fn<
@@ -100,6 +108,8 @@ describe('AtendimentosService', () => {
     status: StatusAtendimento.AGENDADO,
     canceladoEm: null,
     motivoCancelamento: null,
+    presenca: null,
+    presencaRegistradaEm: null,
   };
 
   beforeEach(async () => {
@@ -823,6 +833,109 @@ describe('AtendimentosService', () => {
         ConflictException,
       );
     });
+  });
+
+  describe('registrarPresenca', () => {
+    const atendimentoPassado: AtendimentoRecord = {
+      ...atendimento,
+      dataInicio: new Date('2020-10-29T13:00:00.000Z'),
+      dataFim: new Date('2020-10-29T13:20:00.000Z'),
+    };
+
+    it.each([PresencaAtendimento.PRESENTE, PresencaAtendimento.FALTA])(
+      'registra "%s" em um atendimento que já começou',
+      async (presenca) => {
+        const registrado = { ...atendimentoPassado, presenca };
+        repository.findOne.mockResolvedValue(atendimentoPassado);
+        repository.registrarPresenca.mockResolvedValue(registrado);
+
+        await expect(
+          service.registrarPresenca(atendimentoId, presenca),
+        ).resolves.toBe(registrado);
+        expect(repository.registrarPresenca).toHaveBeenCalledWith(
+          atendimentoId,
+          presenca,
+        );
+      },
+    );
+
+    it('rejeita registrar presença antes do horário do atendimento', async () => {
+      repository.findOne.mockResolvedValue(atendimento);
+
+      await expect(
+        service.registrarPresenca(atendimentoId, PresencaAtendimento.FALTA),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(repository.registrarPresenca).not.toHaveBeenCalled();
+    });
+
+    it('permite desfazer o registro a qualquer momento', async () => {
+      repository.findOne.mockResolvedValue(atendimento);
+      repository.registrarPresenca.mockResolvedValue(atendimento);
+
+      await expect(
+        service.registrarPresenca(atendimentoId, null),
+      ).resolves.toBe(atendimento);
+      expect(repository.registrarPresenca).toHaveBeenCalledWith(
+        atendimentoId,
+        null,
+      );
+    });
+
+    it('rejeita registrar presença em um atendimento cancelado', async () => {
+      repository.findOne.mockResolvedValue({
+        ...atendimentoPassado,
+        status: StatusAtendimento.CANCELADO,
+        canceladoEm: new Date('2020-10-28T12:00:00.000Z'),
+      });
+
+      await expect(
+        service.registrarPresenca(atendimentoId, PresencaAtendimento.PRESENTE),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(repository.registrarPresenca).not.toHaveBeenCalled();
+    });
+
+    it('lança NotFoundException quando o atendimento não existe', async () => {
+      repository.findOne.mockResolvedValue(null);
+
+      await expect(
+        service.registrarPresenca(atendimentoId, PresencaAtendimento.PRESENTE),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('rejeita quando outra requisição cancelou o atendimento antes', async () => {
+      repository.findOne.mockResolvedValue(atendimentoPassado);
+      repository.registrarPresenca.mockResolvedValue(null);
+
+      await expect(
+        service.registrarPresenca(atendimentoId, PresencaAtendimento.PRESENTE),
+      ).rejects.toBeInstanceOf(ConflictException);
+    });
+  });
+
+  it('não permite cancelar um atendimento com presença registrada', async () => {
+    repository.findOne.mockResolvedValue({
+      ...atendimento,
+      presenca: PresencaAtendimento.FALTA,
+      presencaRegistradaEm: new Date('2030-10-29T13:30:00.000Z'),
+    });
+
+    await expect(service.cancel(atendimentoId)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(repository.cancel).not.toHaveBeenCalled();
+  });
+
+  it('não permite alterar um atendimento com presença registrada', async () => {
+    repository.findOne.mockResolvedValue({
+      ...atendimento,
+      presenca: PresencaAtendimento.PRESENTE,
+      presencaRegistradaEm: new Date('2030-10-29T13:30:00.000Z'),
+    });
+
+    await expect(
+      service.update(atendimentoId, { tipo: TipoAtendimento.PEDAGOGIA }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(repository.update).not.toHaveBeenCalled();
   });
 
   it('não permite alterar um atendimento cancelado', async () => {

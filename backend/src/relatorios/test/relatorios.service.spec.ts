@@ -66,6 +66,9 @@ describe('RelatoriosService', () => {
       agendados: 4,
       cancelados: 1,
       pacientesDistintos: 3,
+      presencas: 2,
+      faltas: 1,
+      semRegistroPresenca: 1,
     });
     repository.atendimentosPorTipo.mockResolvedValue(porTipo);
     repository.atendimentosPorProfissional.mockResolvedValue(porProfissional);
@@ -230,8 +233,35 @@ describe('RelatoriosService', () => {
         cancelados: 1,
         taxaCancelamentoPercentual: 20,
         pacientesDistintos: 3,
+        presenca: {
+          presencas: 2,
+          faltas: 1,
+          semRegistro: 1,
+          taxaFaltasPercentual: 33.3,
+        },
         porTipo,
         porProfissional,
+      });
+    });
+
+    it('devolve taxa de faltas null quando nenhuma presença foi registrada', async () => {
+      repository.atendimentos.mockResolvedValue({
+        total: 2,
+        agendados: 2,
+        cancelados: 0,
+        pacientesDistintos: 2,
+        presencas: 0,
+        faltas: 0,
+        semRegistroPresenca: 2,
+      });
+
+      const resultado = await service.atendimentos();
+
+      expect(resultado.presenca).toEqual({
+        presencas: 0,
+        faltas: 0,
+        semRegistro: 2,
+        taxaFaltasPercentual: null,
       });
     });
 
@@ -241,6 +271,9 @@ describe('RelatoriosService', () => {
         agendados: 5,
         cancelados: 1,
         pacientesDistintos: 3,
+        presencas: 0,
+        faltas: 0,
+        semRegistroPresenca: 0,
       });
 
       const resultado = await service.atendimentos();
@@ -254,6 +287,9 @@ describe('RelatoriosService', () => {
         agendados: 0,
         cancelados: 0,
         pacientesDistintos: 0,
+        presencas: 0,
+        faltas: 0,
+        semRegistroPresenca: 0,
       });
 
       const resultado = await service.atendimentos(novembro);

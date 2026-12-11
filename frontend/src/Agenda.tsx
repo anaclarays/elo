@@ -31,7 +31,11 @@ interface Appointment {
   tipo: AppointmentType;
   status: 'agendado' | 'cancelado';
   motivoCancelamento: string | null;
+  presenca: Attendance | null;
 }
+
+type Attendance = 'presente' | 'falta';
+const attendanceLabels: Record<Attendance, string> = { presente: 'Compareceu', falta: 'Faltou' };
 
 interface Beneficiary { id: number; nomeBeneficiario: string; numeroCadastro: string | number | null }
 interface TeaPatient { id: string; nome_completo: string; numero_cadastro: string | number | null }
@@ -213,8 +217,13 @@ export function Agenda({ token, onExpired, onNotify, person }: DataAccess & {
     ?? (patients ? 'Paciente inativo' : 'Carregando…');
   const professionalName = (id: string) => id === person.id ? person.nomeCompleto
     : professionalsById.get(id)?.nome_completo ?? (team.records ? 'Profissional removido' : 'Carregando…');
+  const isResponsible = (appointment: Appointment) => admin || appointment.profissionalId === person.id;
   const canManage = (appointment: Appointment) => appointment.status === 'agendado' && startsAt(appointment) > new Date()
-    && (admin || appointment.profissionalId === person.id);
+    && isResponsible(appointment);
+  // Presença ou falta: a partir do horário da sessão, por quem pode gerenciar o atendimento
+  const canRecordAttendance = (appointment: Appointment) => appointment.status === 'agendado'
+    && startsAt(appointment) <= new Date() && isResponsible(appointment);
+  const awaitingAttendance = (appointment: Appointment) => canRecordAttendance(appointment) && !appointment.presenca;
 
   const lastDay = addDays(week, 6);
   const currentDay = today();
@@ -235,6 +244,7 @@ export function Agenda({ token, onExpired, onNotify, person }: DataAccess & {
   const days = Array.from({ length: byDay.has(lastDay) ? 7 : 6 }, (_, index) => addDays(week, index));
   const scheduled = ofWeek?.filter((appointment) => appointment.status === 'agendado').length;
   const cancelled = ofWeek ? ofWeek.length - (scheduled ?? 0) : 0;
+  const unrecorded = ofWeek?.filter(awaitingAttendance).length ?? 0;
 
   function open(nextAction: AgendaAction) {
     setSaveError('');
@@ -275,9 +285,16 @@ export function Agenda({ token, onExpired, onNotify, person }: DataAccess & {
       { message: 'Atendimento cancelado', tone: 'danger' });
   }
 
+  function recordAttendance(appointment: Appointment, presenca: Attendance | null) {
+    const message = presenca === 'presente' ? 'Presença registrada' : presenca === 'falta' ? 'Falta registrada' : 'Registro de presença desfeito';
+    void run(() => api(`${endpoint}/${appointment.id}/presenca`, { token, method: 'PATCH', body: { presenca } }),
+      { message, tone: presenca === 'falta' ? 'danger' : 'success' });
+  }
+
   const summary = !ofWeek ? 'Atendimentos da semana'
     : `${scheduled} ${scheduled === 1 ? 'atendimento agendado' : 'atendimentos agendados'} nesta semana`
-      + (cancelled ? ` · ${cancelled} ${cancelled === 1 ? 'cancelado' : 'cancelados'}` : '');
+      + (cancelled ? ` · ${cancelled} ${cancelled === 1 ? 'cancelado' : 'cancelados'}` : '')
+      + (unrecorded ? ` · ${unrecorded} sem registro de presença` : '');
 
   return <section className="agenda-page">
     <PageHeader title="Agenda Inteligente" description={summary}
@@ -326,6 +343,8 @@ export function Agenda({ token, onExpired, onNotify, person }: DataAccess & {
               <strong>{patientName(appointment)}</strong>
               <small>{appointmentTypes[appointment.tipo]}{admin && !professionalFilter ? ` · ${professionalName(appointment.profissionalId)}` : ''}</small>
               {appointment.status === 'cancelado' && <span className="agenda-badge">Cancelado</span>}
+              {appointment.presenca && <span className={`agenda-badge attendance-${appointment.presenca}`}>{attendanceLabels[appointment.presenca]}</span>}
+              {awaitingAttendance(appointment) && <span className="agenda-badge attendance-pending">Registrar presença</span>}
             </button>
           </li>)}</ul> : <p className="agenda-empty">Sem atendimentos</p>}
         </section>;
@@ -340,11 +359,20 @@ export function Agenda({ token, onExpired, onNotify, person }: DataAccess & {
           <div><dt>Data</dt><dd>{capitalize(longDay.format(utcDay(dayKey.format(startsAt(action.appointment)))))}</dd></div>
           <div><dt>Horário</dt><dd>{timeRange(action.appointment)}</dd></div>
           <div><dt>Situação</dt><dd>{action.appointment.status === 'cancelado' ? 'Cancelado' : 'Agendado'}</dd></div>
+          {action.appointment.status === 'agendado' && startsAt(action.appointment) <= new Date() && <div><dt>Presença</dt>
+            <dd>{action.appointment.presenca ? attendanceLabels[action.appointment.presenca] : 'Não registrada'}</dd></div>}
           {action.appointment.motivoCancelamento && <div><dt>Motivo do cancelamento</dt><dd>{action.appointment.motivoCancelamento}</dd></div>}
         </dl>
+        {saveError && <p className="notice error" role="alert">{saveError}</p>}
       </div>
       <footer className="form-actions workspace-dialog-footer">
-        {canManage(action.appointment) ? <>
+        {canRecordAttendance(action.appointment) ? action.appointment.presenca ? <>
+          <button type="button" className="back-button" disabled={pending} onClick={() => recordAttendance(action.appointment, null)}>Desfazer registro</button>
+          <button type="button" className="primary-button" data-initial-focus disabled={pending} onClick={() => setAction(undefined)}>Fechar</button>
+        </> : <>
+          <button type="button" className="back-button agenda-cancel" disabled={pending} onClick={() => recordAttendance(action.appointment, 'falta')}>Faltou</button>
+          <button type="button" className="primary-button" data-initial-focus disabled={pending} onClick={() => recordAttendance(action.appointment, 'presente')}>Compareceu</button>
+        </> : canManage(action.appointment) ? <>
           <button type="button" className="back-button agenda-cancel" onClick={() => open({ type: 'cancel', appointment: action.appointment })}>Cancelar atendimento</button>
           <button type="button" className="primary-button" data-initial-focus onClick={() => open({ type: 'edit', appointment: action.appointment })}>Alterar</button>
         </> : <button type="button" className="back-button" data-initial-focus onClick={() => setAction(undefined)}>Fechar</button>}

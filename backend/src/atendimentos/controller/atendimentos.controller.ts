@@ -18,6 +18,7 @@ import {
 } from '../dto/create-atendimento.dto';
 import { UpdateAtendimentoDto } from '../dto/update-atendimento.dto';
 import { CancelarAtendimentoDto } from '../dto/cancelar-atendimento.dto';
+import { RegistrarPresencaDto } from '../dto/registrar-presenca.dto';
 
 @Controller('atendimentos')
 @UseGuards(JwtAuthGuard)
@@ -58,5 +59,17 @@ export class AtendimentosController {
     @Body() cancelarAtendimentoDto: CancelarAtendimentoDto,
   ) {
     return this.atendimentosService.cancel(id, cancelarAtendimentoDto.motivo);
+  }
+
+  // Registra presença ou falta; { "presenca": null } desfaz o registro
+  @Patch(':id/presenca')
+  registrarPresenca(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() registrarPresencaDto: RegistrarPresencaDto,
+  ) {
+    return this.atendimentosService.registrarPresenca(
+      id,
+      registrarPresencaDto.presenca,
+    );
   }
 }

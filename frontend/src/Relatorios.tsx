@@ -1,27 +1,10 @@
-import { CalendarCheck, ChartNoAxesColumnIncreasing, Users } from 'lucide-react';
+import { CalendarCheck, ChartNoAxesColumnIncreasing, FileSpreadsheet, Printer, UserCheck, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { api, ApiError } from './api';
 import type { Beneficiario } from './Beneficiarios';
+import { baixarCsv, descreverPeriodo, nomeArquivo, relatorioCsv, type Periodo, type Relatorio } from './relatoriosExport';
 import { PageHeader, useRecords, type DataAccess } from './WorkspaceData';
-
-interface Periodo {
-  dataInicio: string | null;
-  dataFim: string | null;
-}
-
-interface Relatorio {
-  pacientes: {
-    ativos: { total: number };
-    teaAtivosPorNivelSuporte: { nivel1: number; nivel2: number; nivel3: number };
-  };
-  atendimentos: {
-    total: number;
-    cancelados: number;
-    taxaCancelamentoPercentual: number | null;
-    porProfissional: { profissionalId: string; nome: string; total: number }[];
-  };
-}
 
 interface PacienteTea {
   id: string;
@@ -63,13 +46,15 @@ function BarChart({ id, title, rows, empty }: { id: string; title: string; rows:
   </section>;
 }
 
-function Indicators({ path, token, onExpired, query }: DataAccess & { path: string; query: string }) {
+function useRelatorio(path: string, token: string, onExpired: () => void) {
   const [report, setReport] = useState<Relatorio>();
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setReport(undefined);
+    setError('');
     void api<Relatorio>(path, { token }).then((data) => {
       if (active) setReport(data);
     }).catch((failure: unknown) => {
@@ -80,24 +65,35 @@ function Indicators({ path, token, onExpired, query }: DataAccess & { path: stri
     return () => { active = false; };
   }, [path, token, onExpired, revision]);
 
+  return { report, error, reload: () => setRevision((previous) => previous + 1) };
+}
+
+function attendanceCard({ presencas, faltas, semRegistro, taxaFaltasPercentual }: NonNullable<Relatorio['atendimentos']['presenca']>) {
+  const registered = presencas + faltas
+    ? `${number.format(faltas)} ${faltas === 1 ? 'falta' : 'faltas'} e ${number.format(presencas)} ${presencas === 1 ? 'presença' : 'presenças'}`
+    : 'Nenhuma presença registrada';
+  return { label: 'Taxa de faltas', Icon: UserCheck,
+    value: taxaFaltasPercentual === null ? '—' : percent.format(taxaFaltasPercentual / 100),
+    detail: registered + (semRegistro ? ` · ${number.format(semRegistro)} sem registro` : '') };
+}
+
+function Indicators({ report, error, reload, query }: { report?: Relatorio; error: string; reload: () => void; query: string }) {
   if (error) return <section className="panel">
     <p className="notice error" role="alert">{error}</p>
-    <button className="text-button" type="button" onClick={() => {
-      setError('');
-      setRevision((previous) => previous + 1);
-    }}>Tentar carregar os indicadores novamente</button>
+    <button className="text-button" type="button" onClick={reload}>Tentar carregar os indicadores novamente</button>
   </section>;
 
   if (!report) return <p className="panel reports-state" role="status">Carregando indicadores…</p>;
 
   const { pacientes, atendimentos } = report;
   const { nivel1, nivel2, nivel3 } = pacientes.teaAtivosPorNivelSuporte;
-  const cards = [
+  const cards: { label: string; Icon: typeof Users; value: string; detail?: string }[] = [
     { label: 'Beneficiários ativos', Icon: Users, value: number.format(pacientes.ativos.total) },
     { label: 'Sessões no período', Icon: CalendarCheck, value: number.format(atendimentos.total) },
     { label: 'Taxa de cancelamento', Icon: ChartNoAxesColumnIncreasing,
       value: atendimentos.taxaCancelamentoPercentual === null ? '—' : percent.format(atendimentos.taxaCancelamentoPercentual / 100),
       detail: atendimentos.total ? `${number.format(atendimentos.cancelados)} ${atendimentos.cancelados === 1 ? 'sessão cancelada' : 'sessões canceladas'}` : 'Sem sessões no período' },
+    ...(atendimentos.presenca ? [attendanceCard(atendimentos.presenca)] : []),
   ];
   const levels = [nivel1, nivel2, nivel3].map((total, index) => ({ key: String(index + 1), label: `Nível ${index + 1}`, total }));
   const professionals = atendimentos.porProfissional
@@ -172,19 +168,35 @@ export function Relatorios({ token, onExpired }: DataAccess) {
   const path = period.dataInicio && period.dataFim
     ? `/relatorios?${new URLSearchParams({ dataInicio: period.dataInicio, dataFim: period.dataFim })}`
     : '/relatorios';
+  const { report, error, reload } = useRelatorio(path, token, onExpired);
+
+  function exportSpreadsheet() {
+    if (report) baixarCsv(relatorioCsv(report, new Date()), nomeArquivo(report.periodo));
+  }
 
   return <div className="reports-page">
     <PageHeader title="Relatórios & Indicadores" description="Indicadores consolidados da operação clínica e social" action={
-      <label className="field reports-period"><span className="sr-only">Período do relatório</span>
-        <select value={days} onChange={(event) => setDays(event.target.value)}>
-          <option value="7">Últimos 7 dias</option>
-          <option value="30">Últimos 30 dias</option>
-          <option value="90">Últimos 90 dias</option>
-          <option value="all">Todo o período</option>
-        </select>
-      </label>
+      <div className="reports-actions">
+        <label className="field reports-period"><span className="sr-only">Período do relatório</span>
+          <select value={days} onChange={(event) => setDays(event.target.value)}>
+            <option value="7">Últimos 7 dias</option>
+            <option value="30">Últimos 30 dias</option>
+            <option value="90">Últimos 90 dias</option>
+            <option value="all">Todo o período</option>
+          </select>
+        </label>
+        <button type="button" className="back-button reports-export" onClick={exportSpreadsheet} disabled={!report}
+          title="Baixa todos os indicadores do período em uma planilha (CSV)">
+          <FileSpreadsheet size={17} aria-hidden="true" /> Planilha
+        </button>
+        <button type="button" className="back-button reports-export" onClick={() => window.print()} disabled={!report}
+          title="Abre a impressão da página; escolha “Salvar como PDF” para gerar o arquivo">
+          <Printer size={17} aria-hidden="true" /> Imprimir / PDF
+        </button>
+      </div>
     } />
-    <Indicators key={path} path={path} token={token} onExpired={onExpired} query={query} />
+    <p className="reports-print-period">Período: {descreverPeriodo(period)}{query && ' · filtrado pela busca'}</p>
+    <Indicators report={report} error={error} reload={reload} query={query} />
     <RecentPatients token={token} onExpired={onExpired} period={period} query={query} />
   </div>;
 }

@@ -23,6 +23,11 @@ export enum StatusAtendimento {
   CANCELADO = 'cancelado',
 }
 
+export enum PresencaAtendimento {
+  PRESENTE = 'presente',
+  FALTA = 'falta',
+}
+
 @ValidatorConstraint({ name: 'pacienteIdPorTipo', async: false })
 class PacienteIdPorTipoConstraint implements ValidatorConstraintInterface {
   validate(value: unknown, args: ValidationArguments): boolean {
